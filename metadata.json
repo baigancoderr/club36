@@ -1,0 +1,6 @@
+{
+  "name": "CLUB36 Web3 Dashboard",
+  "description": "CLUB36 Web3 member dashboard featuring referrals, team structure, commissions, single leg matrix, rank achiever, global club, re-entry, transactions, wallet, digital products, settings, and support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
