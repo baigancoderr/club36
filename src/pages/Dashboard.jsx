@@ -25,15 +25,10 @@ import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip } from 'recharts';
 import PageHeader from '../components/common/PageHeader';
 import StatCard from '../components/common/StatCard';
 import SectionCard from '../components/common/SectionCard';
-import RangeTabs from '../components/common/RangeTabs';
 import StatusBadge from '../components/common/StatusBadge';
-import GlowAreaChart from '../components/common/GlowAreaChart';
 import { RankShield } from '../components/common/Icons';
 import { useApp } from '../context/AppContext';
 import {
-  INCOME_SERIES,
-  INCOME_BREAKDOWN,
-  RECENT_ACTIVITY,
   ASSETS,
 } from '../data/mockData';
 
@@ -46,8 +41,52 @@ function ActivityIcon({ type }) {
 }
 
 export default function Dashboard() {
-  const { user, copyText } = useApp();
-  const [range, setRange] = useState('7D');
+  const {
+    user,
+    walletConnected,
+    isCorrectNetwork,
+    contractData,
+    chainDataLoading,
+    pendingAction,
+    recentOnchainTransactions,
+    refreshCurrentContractData,
+    processStarClubAutoEntries,
+    connectWallet,
+    registerMember,
+    copyText,
+  } = useApp();
+  const [sponsor, setSponsor] = useState(
+    () => new URLSearchParams(window.location.search).get('sponsor') || ''
+  );
+  const overview = contractData?.overview;
+  const currentClub = contractData?.clubs.find((club) => club.clubId === overview?.currentClub);
+  const starClubEntry = Number(contractData?.clubs.find((club) => club.clubId === 1)?.entry ?? 0);
+  const starClubQueuePending =
+    Boolean(overview?.isRegistered) &&
+    overview.currentClub === 0 &&
+    (contractData?.platformTotals?.club1AutoEntryCursor ?? 0) < overview.seniorityNumber;
+  const globalClubPool = contractData?.platformTotals?.globalClubPool ?? 0;
+  const waitingForStarClubEntry = starClubQueuePending && globalClubPool >= starClubEntry;
+  const waitingForStarClubFunding = starClubQueuePending && globalClubPool < starClubEntry;
+  const incomeBreakdown = [
+    { name: 'Direct', amount: overview?.directIncome ?? 0, color: '#00D9F5' },
+    { name: 'Unilevel', amount: overview?.levelIncome ?? 0, color: '#175BFF' },
+    {
+      name: 'Single Leg + Sharing',
+      amount: (overview?.singleLegIncome ?? 0) + (overview?.incomeSharingIncome ?? 0),
+      color: '#7829FF',
+    },
+    { name: 'Rank Pool', amount: overview?.rankIncome ?? 0, color: '#D51CFF' },
+    {
+      name: 'Global Club',
+      amount:
+        (overview?.globalClubAutoWithdrawIncome ?? 0) +
+        (overview?.globalClub10PercentIncome ?? 0),
+      color: '#0095FF',
+    },
+  ];
+  const money = (value) => Number(value || 0).toFixed(2);
+  const count = (value) => Number(value || 0).toLocaleString();
 
   return (
     <div className="space-y-5">
@@ -57,35 +96,95 @@ export default function Dashboard() {
         subtitle="Track your CLUB36 community, activity and progress."
       />
 
-      {/* Row 1: 4 Stat Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <div className="flex justify-end">
+        <button
+          type="button"
+          onClick={refreshCurrentContractData}
+          disabled={!walletConnected || !isCorrectNetwork || chainDataLoading}
+          className="inline-flex items-center gap-2 rounded-xl border border-[#00A0FF]/45 bg-[#061A52]/70 px-4 py-2 text-xs font-semibold text-[#00D9F5] hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <RefreshCw className={`h-4 w-4 ${chainDataLoading ? 'animate-spin' : ''}`} />
+          Refresh on-chain data
+        </button>
+      </div>
+
+      {walletConnected && isCorrectNetwork && !overview?.isRegistered && (
+        <SectionCard title="Register on CLUB36" subtitle="Registration requires 36 USDT and a registered sponsor.">
+          <form
+            className="flex flex-col sm:flex-row gap-3"
+            onSubmit={async (event) => {
+              event.preventDefault();
+              await registerMember(sponsor);
+            }}
+          >
+            <input
+              type="text"
+              value={sponsor || contractData?.rootAddress || ''}
+              onChange={(event) => setSponsor(event.target.value)}
+              placeholder="Registered sponsor wallet address"
+              className="club-input flex-1 min-w-0 px-3 py-2.5 text-sm font-mono-num"
+            />
+            <button
+              type="submit"
+              disabled={Boolean(pendingAction) || chainDataLoading}
+              className="club-btn-primary px-5 py-2.5 rounded-xl text-sm font-semibold disabled:opacity-50"
+            >
+              {pendingAction || 'Approve USDT & Register'}
+            </button>
+          </form>
+          <p className="text-xs text-[#9BB4DC] mt-2">
+            Sponsor defaults to the deployed contract root account. You can replace it with a valid referral address.
+          </p>
+        </SectionCard>
+      )}
+      {!walletConnected && (
+        <SectionCard title="Connect your wallet" subtitle="Connect a BSC-compatible wallet to load verified testnet data.">
+          <button type="button" onClick={connectWallet} className="club-btn-primary px-5 py-2.5 rounded-xl text-sm font-semibold">
+            Connect Wallet
+          </button>
+        </SectionCard>
+      )}
+
+      {/* Row 1: Wallet and platform contract totals */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-6 gap-4">
         <StatCard
           icon={Users}
           label="Total Registrations"
-          value="1,284"
-          trend="+12.5%"
+          value={count(contractData?.totalMembers)}
           variant="cyan"
         />
         <StatCard
           icon={Network}
           label="Direct Referrals"
-          value="24"
-          trend="+8.3%"
+          value={count(overview?.directReferralsCount)}
           variant="purple"
         />
         <StatCard
           icon={UsersRound}
           label="Team Members"
-          value="8,561"
-          trend="+15.7%"
+          value={count(overview?.totalTeamCount)}
           variant="cyan"
         />
         <StatCard
           imgSrc={ASSETS.wallet3d}
           imgAlt="Available Balance Wallet"
           label="Available Balance"
-          value={user.walletBalance.toFixed(2)}
+          value={money(overview?.totalAvailableToWithdraw)}
           subValue="USDT"
+          variant="purple"
+        />
+        <StatCard
+          icon={Globe}
+          label="Global Club Pool"
+          value={money(contractData?.platformTotals?.globalClubPool)}
+          subValue="Platform USDT"
+          variant="cyan"
+        />
+        <StatCard
+          icon={Coins}
+          label="Rank Pool Reserve"
+          value={money(contractData?.platformTotals?.poolReserve)}
+          subValue="Platform USDT"
           variant="purple"
         />
       </div>
@@ -93,19 +192,24 @@ export default function Dashboard() {
       {/* Row 2: Income Overview + Income Breakdown */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
         <SectionCard
-          title="Income Overview"
+          title="On-chain Earnings Breakdown"
           icon={TrendingUp}
           className="xl:col-span-8"
-          action={<RangeTabs value={range} onChange={setRange} />}
         >
-          <GlowAreaChart
-            data={INCOME_SERIES[range]}
-            dataKey="income"
-            prefix="$"
-            height={235}
-            gradientId="dashIncomeFill"
-            lineId="dashIncomeLine"
-          />
+          <div className="space-y-3">
+            <p className="text-xs text-[#9BB4DC]">
+              Totals read from CLUB36 contracts; historical charting is not available from the deployed contracts alone.
+            </p>
+            {incomeBreakdown.map((item) => (
+              <div key={item.name} className="flex items-center justify-between gap-3 text-sm">
+                <span className="flex items-center gap-2 text-[#D6E4FF]">
+                  <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: item.color }} />
+                  {item.name}
+                </span>
+                <strong className="font-mono-num text-white">${money(item.amount)} USDT</strong>
+              </div>
+            ))}
+          </div>
         </SectionCard>
 
         <SectionCard
@@ -118,7 +222,7 @@ export default function Dashboard() {
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
-                    data={INCOME_BREAKDOWN}
+                    data={incomeBreakdown}
                     dataKey="amount"
                     nameKey="name"
                     innerRadius={54}
@@ -126,7 +230,7 @@ export default function Dashboard() {
                     paddingAngle={2}
                     stroke="none"
                   >
-                    {INCOME_BREAKDOWN.map((entry) => (
+                    {incomeBreakdown.map((entry) => (
                       <Cell key={entry.name} fill={entry.color} />
                     ))}
                   </Pie>
@@ -144,14 +248,18 @@ export default function Dashboard() {
               </ResponsiveContainer>
               <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
                 <span className="font-display font-bold text-lg text-white tabular-nums">
-                  ${user.walletBalance.toFixed(2)}
+                  ${money(
+                    (overview?.totalEarnedCombined ?? 0) +
+                    (overview?.globalClubAutoWithdrawIncome ?? 0) +
+                    (overview?.globalClub10PercentIncome ?? 0)
+                  )}
                 </span>
                 <span className="text-[11px] text-[#B8C9E8]">Total</span>
               </div>
             </div>
 
             <div className="w-full space-y-2.5">
-              {INCOME_BREAKDOWN.map((item) => (
+              {incomeBreakdown.map((item) => (
                 <div
                   key={item.name}
                   className="flex items-center justify-between gap-2 text-xs"
@@ -163,9 +271,7 @@ export default function Dashboard() {
                     />
                     <span className="text-[#D6E4FF] truncate">{item.name}</span>
                   </div>
-                  <span className="font-semibold text-white tabular-nums shrink-0">
-                    {item.pct}%
-                  </span>
+                  <span className="font-semibold text-white tabular-nums shrink-0">${money(item.amount)}</span>
                 </div>
               ))}
             </div>
@@ -218,25 +324,17 @@ export default function Dashboard() {
                 <span className="text-[#00D9F5]">»</span>
                 <span className="text-[#E2EEFF]">{user.nextRank}</span>
               </div>
-              <div className="flex items-center gap-2.5 mt-2">
-                <div className="flex-1 h-2.5 club-progress-track">
-                  <div
-                    className="h-full club-progress-fill"
-                    style={{ width: `${user.rankProgress}%` }}
-                  />
-                </div>
-                <span className="text-xs font-bold text-white tabular-nums shrink-0">
-                  {user.rankProgress}%
-                </span>
-              </div>
+              <p className="text-[11px] text-[#9BB4DC] mt-2">
+                Promotion status is computed on-chain; the contract does not expose a percentage.
+              </p>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#B8C9E8] mt-2.5">
                 <span className="inline-flex items-center gap-1">
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                  <strong className="text-white tabular-nums">24</strong> Direct Referrals
+                  <strong className="text-white tabular-nums">{count(overview?.directReferralsCount)}</strong> Direct Referrals
                 </span>
                 <span className="text-[#4E6FA8]">|</span>
                 <span className="tabular-nums">
-                  <strong className="text-white">8,561</strong> Team Members
+                  <strong className="text-white">{count(overview?.totalTeamCount)}</strong> Team Members
                 </span>
               </div>
             </div>
@@ -250,36 +348,46 @@ export default function Dashboard() {
           action={
             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-400/60 text-amber-300 text-xs font-semibold">
               <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-              Star Club
+              {currentClub?.name ||
+                (waitingForStarClubEntry
+                  ? 'Star Club Pending'
+                  : waitingForStarClubFunding
+                    ? 'Waiting for Pool'
+                    : 'No Club')}
             </span>
           }
         >
-          <div className="relative rounded-xl overflow-hidden flex-1 min-h-[82px] flex items-center justify-center">
-            <img
-              src={ASSETS.worldMap}
-              alt="Global network preview"
-              className="absolute inset-0 w-full h-full object-cover opacity-40"
-              referrerPolicy="no-referrer"
-            />
-            <div className="relative z-10 flex items-center justify-center gap-6 sm:gap-8 py-2">
-              {[0, 1, 2].map((col) => (
-                <div key={col} className="flex flex-col items-center gap-2 relative">
-                  {[0, 1, 2].map((row) => (
-                    <div
-                      key={row}
-                      className="w-7 h-7 rounded-full bg-gradient-to-br from-[#00D9F5] to-[#1D4ED8] border border-cyan-200/80 shadow-[0_0_12px_rgba(0,217,245,0.55)] flex items-center justify-center"
-                    >
-                      <Users className="w-3.5 h-3.5 text-white" />
-                    </div>
-                  ))}
-                </div>
-              ))}
-            </div>
+          <div className="relative rounded-xl overflow-hidden flex-1 min-h-[82px] flex flex-col items-center justify-center gap-2">
+            <p className="font-display font-bold text-2xl text-white">
+              {currentClub?.positionCount ?? 0}
+            </p>
+            <p className="text-xs text-center text-[#B8C9E8]">
+              {waitingForStarClubEntry
+                ? 'Your Star Club entry awaits FIFO processing from the shared pool.'
+                : waitingForStarClubFunding
+                  ? `Star Club entry is queued until the shared pool reaches $${starClubEntry.toFixed(2)} USDT.`
+                : `Your on-chain position${currentClub?.positionCount === 1 ? '' : 's'} in the current club`}
+            </p>
+            {waitingForStarClubEntry && (
+              <>
+                <p className="text-[11px] text-center text-[#9BB4DC]">
+                  Permissionless batch: up to 3 entries. Your wallet pays gas; the entry uses the locked club pool.
+                </p>
+                <button
+                  type="button"
+                  onClick={processStarClubAutoEntries}
+                  disabled={!walletConnected || !isCorrectNetwork || chainDataLoading || Boolean(pendingAction)}
+                  className="rounded-lg border border-[#00A0FF]/45 px-3 py-1.5 text-xs font-semibold text-[#00D9F5] hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {pendingAction || 'Process Star Club entries'}
+                </button>
+              </>
+            )}
           </div>
         </SectionCard>
       </div>
 
-      {/* Row 4: Recent Activity Table */}
+      {/* Row 4: Recent Activity */}
       <SectionCard
         title="Recent Activity"
         icon={Zap}
@@ -293,43 +401,57 @@ export default function Dashboard() {
           </Link>
         }
       >
-        <div className="overflow-x-auto -mx-2 px-2">
-          <table className="w-full min-w-[640px] text-left border-collapse">
+        <div className="min-w-0">
+          <table className="w-full table-fixed text-left border-collapse">
             <thead>
               <tr className="border-b border-[#00A0FF]/25 text-xs font-semibold text-[#B8C9E8]">
-                <th className="py-2.5 pr-4">Type</th>
-                <th className="py-2.5 px-4">Member / Details</th>
-                <th className="py-2.5 px-4">Date</th>
-                <th className="py-2.5 px-4">Status</th>
-                <th className="py-2.5 pl-4 text-right">Amount</th>
+                <th className="w-[22%] py-2.5 pr-2">Action</th>
+                <th className="w-[32%] py-2.5 px-2">Transaction</th>
+                <th className="w-[22%] py-2.5 px-2">Date</th>
+                <th className="w-[14%] py-2.5 px-2">Status</th>
+                <th className="w-[10%] py-2.5 pl-2 text-right">View</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#00A0FF]/15 text-sm">
-              {RECENT_ACTIVITY.map((row) => (
-                <tr
-                  key={row.id}
-                  className="hover:bg-white/[0.04] transition-colors"
-                >
-                  <td className="py-3 pr-4">
-                    <div className="flex items-center gap-2.5 font-medium text-white whitespace-nowrap">
-                      <ActivityIcon type={row.iconType} />
-                      <span>{row.type}</span>
+              {recentOnchainTransactions.map((row) => (
+                <tr key={row.id} className="hover:bg-white/[0.04] transition-colors">
+                  <td className="py-3 pr-2">
+                    <div className="flex min-w-0 items-center gap-2 font-medium text-white">
+                      <ActivityIcon type={row.iconType || (row.label.toLowerCase().includes('register') ? 'user' : 'coins')} />
+                      <span>{row.label}</span>
                     </div>
                   </td>
-                  <td className="py-3 px-4 font-mono-num text-xs text-[#D6E4FF] whitespace-nowrap">
-                    {row.member}
+                  <td className="min-w-0 py-3 px-2 font-mono-num text-xs text-[#D6E4FF]">
+                    <span className="block truncate" title={row.hash}>
+                      {row.hash.slice(0, 10)}…{row.hash.slice(-8)}
+                    </span>
                   </td>
-                  <td className="py-3 px-4 text-xs text-[#B8C9E8] whitespace-nowrap">
-                    {row.date}
+                  <td className="py-3 px-2 text-xs text-[#B8C9E8]">
+                    <span className="block truncate" title={row.date}>{row.date}</span>
                   </td>
-                  <td className="py-3 px-4 whitespace-nowrap">
+                  <td className="py-3 px-2">
                     <StatusBadge status={row.status} />
                   </td>
-                  <td className="py-3 pl-4 text-right font-mono-num font-semibold text-white whitespace-nowrap">
-                    {row.amount}
+                  <td className="py-3 pl-2 text-right">
+                    <a
+                      href={`https://testnet.bscscan.com/tx/${row.hash}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-xs font-semibold text-[#00D9F5] hover:underline"
+                      aria-label={`View transaction ${row.hash} on BscScan`}
+                    >
+                      View
+                    </a>
                   </td>
                 </tr>
               ))}
+              {recentOnchainTransactions.length === 0 && (
+                <tr>
+                  <td colSpan={5} className="py-6 text-center text-xs text-[#9BB4DC]">
+                    No confirmed transactions recorded in this session.
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>

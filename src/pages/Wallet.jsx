@@ -15,66 +15,36 @@ import {
 } from 'lucide-react';
 import PageHeader from '../components/common/PageHeader';
 import SectionCard from '../components/common/SectionCard';
-import RangeTabs from '../components/common/RangeTabs';
 import StatusBadge from '../components/common/StatusBadge';
-import GlowAreaChart from '../components/common/GlowAreaChart';
 import Modal from '../components/common/Modal';
 import { Wallet3DIcon, UsdtBadge, BnbBadge } from '../components/common/Icons';
 import { useApp } from '../context/AppContext';
-import { WALLET_SERIES } from '../data/mockData';
 
 export default function Wallet() {
-  const { user, walletActivity, recordTransaction, copyText, showToast } = useApp();
-  const [range, setRange] = useState('7D');
-  const [modalType, setModalType] = useState(null); // 'deposit' | 'withdraw' | 'swap'
-  const [amountInput, setAmountInput] = useState('50');
-
-  const handleActionSubmit = (e) => {
-    e.preventDefault();
-    const num = parseFloat(amountInput);
-    if (!num || num <= 0) {
-      showToast('Enter a valid amount greater than 0.', 'warning');
-      return;
-    }
-
-    if (modalType === 'deposit') {
-      recordTransaction({
-        type: 'Deposit',
-        amount: num,
-        positive: true,
-        walletLabel: `Deposit of ${num} USDT`,
-        walletType: 'deposit',
-      });
-      showToast(`Demo deposit of ${num.toFixed(2)} USDT recorded.`, 'success');
-    } else if (modalType === 'withdraw') {
-      if (num > user.walletBalance) {
-        showToast('Withdrawal exceeds demo wallet balance.', 'warning');
-        return;
-      }
-      recordTransaction({
-        type: 'Withdrawal',
-        amount: num,
-        positive: false,
-        walletLabel: `Withdrawal of ${num} USDT`,
-        walletType: 'withdraw',
-      });
-      showToast(`Demo withdrawal of ${num.toFixed(2)} USDT recorded.`, 'success');
-    } else if (modalType === 'swap') {
-      if (num > user.walletBalance) {
-        showToast('Swap exceeds demo wallet balance.', 'warning');
-        return;
-      }
-      recordTransaction({
-        type: 'Other',
-        amount: num,
-        positive: false,
-        walletLabel: `Swap ${num} USDT to BNB`,
-        walletType: 'swap',
-      });
-      showToast(`Demo swap of ${num} USDT to BNB recorded.`, 'success');
-    }
-
-    setModalType(null);
+  const {
+    user,
+    walletConnected,
+    isCorrectNetwork,
+    contractData,
+    chainDataLoading,
+    pendingAction,
+    recentOnchainTransactions,
+    withdrawEarnings,
+    copyText,
+    showToast,
+  } = useApp();
+  const [modalType, setModalType] = useState(null);
+  const availableToWithdraw = contractData?.overview.totalAvailableToWithdraw ?? 0;
+  const walletActivity = recentOnchainTransactions.map((transaction) => ({
+    id: transaction.hash,
+    type: 'withdraw',
+    label: transaction.label,
+    date: transaction.hash,
+    status: 'Confirmed',
+  }));
+  const handleWithdrawConfirm = async () => {
+    const success = await withdrawEarnings();
+    if (success) setModalType(null);
   };
 
   return (
@@ -92,13 +62,13 @@ export default function Wallet() {
             <Wallet3DIcon size={104} />
           </div>
           <div className="min-w-0">
-            <p className="text-xs sm:text-sm text-[#D6E4FF] font-medium">Your Balance</p>
+            <p className="text-xs sm:text-sm text-[#D6E4FF] font-medium">USDT in Wallet</p>
             <p className="font-display font-bold text-3xl sm:text-4xl text-white tabular-nums leading-tight mt-0.5">
               {user.walletBalance.toFixed(2)}{' '}
               <span className="text-lg sm:text-xl font-semibold text-[#E2EEFF]">USDT</span>
             </p>
             <p className="text-xs font-semibold text-emerald-400 mt-1 tabular-nums">
-              ↑ +12.5% (≈ ${user.walletBalance.toFixed(2)})
+              Contract withdrawals go to this wallet address.
             </p>
           </div>
         </div>
@@ -106,11 +76,9 @@ export default function Wallet() {
         <div className="xl:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-3">
           <button
             type="button"
-            onClick={() => {
-              setAmountInput('50');
-              setModalType('deposit');
-            }}
-            className="club-stat-cyan p-4 flex flex-col items-center justify-center gap-2 text-center cursor-pointer"
+            onClick={() => showToast('Send USDT to your connected wallet using your wallet app.', 'info')}
+            disabled={!walletConnected}
+            className="club-stat-cyan p-4 flex flex-col items-center justify-center gap-2 text-center cursor-pointer disabled:opacity-50"
           >
             <span className="w-11 h-11 rounded-full bg-emerald-500/20 border border-emerald-400/60 text-emerald-300 flex items-center justify-center">
               <ArrowDown className="w-5 h-5" />
@@ -120,11 +88,9 @@ export default function Wallet() {
 
           <button
             type="button"
-            onClick={() => {
-              setAmountInput('25');
-              setModalType('withdraw');
-            }}
-            className="club-stat-purple p-4 flex flex-col items-center justify-center gap-2 text-center cursor-pointer"
+            onClick={() => setModalType('withdraw')}
+            disabled={!walletConnected || !isCorrectNetwork || availableToWithdraw <= 0 || Boolean(pendingAction)}
+            className="club-stat-purple p-4 flex flex-col items-center justify-center gap-2 text-center cursor-pointer disabled:opacity-50"
           >
             <span className="w-11 h-11 rounded-full bg-[#D51CFF]/20 border border-[#E879F9]/60 text-[#F0ABFC] flex items-center justify-center">
               <ArrowUp className="w-5 h-5" />
@@ -134,11 +100,8 @@ export default function Wallet() {
 
           <button
             type="button"
-            onClick={() => {
-              setAmountInput('25');
-              setModalType('swap');
-            }}
-            className="club-stat-cyan p-4 flex flex-col items-center justify-center gap-2 text-center cursor-pointer"
+            disabled
+            className="club-stat-cyan p-4 flex flex-col items-center justify-center gap-2 text-center cursor-not-allowed opacity-50"
           >
             <span className="w-11 h-11 rounded-full bg-[#00D9F5]/20 border border-[#00D9F5]/60 text-[#67E8F9] flex items-center justify-center">
               <ArrowLeftRight className="w-5 h-5" />
@@ -164,16 +127,20 @@ export default function Wallet() {
           title="Balance Overview"
           icon={TrendingUp}
           className="xl:col-span-8"
-          action={<RangeTabs value={range} onChange={setRange} />}
         >
-          <GlowAreaChart
-            data={WALLET_SERIES[range]}
-            dataKey="balance"
-            prefix="$"
-            height={235}
-            gradientId="walletFill"
-            lineId="walletLine"
-          />
+          <div className="space-y-3 text-sm">
+            <div className="flex items-center justify-between">
+              <span className="text-[#B8C9E8]">USDT held in your wallet</span>
+              <strong className="font-mono-num text-white">{user.walletBalance.toFixed(2)} USDT</strong>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-[#B8C9E8]">Available to withdraw from CLUB36</span>
+              <strong className="font-mono-num text-[#00E5FF]">{availableToWithdraw.toFixed(2)} USDT</strong>
+            </div>
+            <p className="text-xs text-[#9BB4DC]">
+              Historical balance charts require transaction indexing; no demo chart is shown as on-chain history.
+            </p>
+          </div>
         </SectionCard>
 
         <SectionCard
@@ -201,16 +168,20 @@ export default function Wallet() {
               </span>
             </div>
             <div className="flex items-center justify-between py-3">
-              <span className="text-[#B8C9E8]">Total Deposits</span>
-              <span className="font-mono-num font-semibold text-white">$1,250.00</span>
+              <span className="text-[#B8C9E8]">USDT in Wallet</span>
+              <span className="font-mono-num font-semibold text-white">{user.walletBalance.toFixed(2)} USDT</span>
             </div>
             <div className="flex items-center justify-between py-3">
               <span className="text-[#B8C9E8]">Total Withdrawals</span>
-              <span className="font-mono-num font-semibold text-white">$845.00</span>
+              <span className="font-mono-num font-semibold text-white">
+                {(contractData?.overview.totalWithdrawn ?? 0).toFixed(2)} USDT
+              </span>
             </div>
             <div className="flex items-center justify-between py-3">
               <span className="text-[#B8C9E8]">Last Activity</span>
-              <span className="text-xs text-[#D6E4FF]">Nov 30, 2025 • 06:18 PM</span>
+              <span className="text-xs text-[#D6E4FF]">
+                {recentOnchainTransactions[0]?.hash || 'No confirmed action in this session'}
+              </span>
             </div>
           </div>
         </SectionCard>
@@ -258,12 +229,12 @@ export default function Wallet() {
                   <p className="font-semibold text-white text-sm">
                     BNB <span className="text-[#9BB4DC] font-normal">(Binance Coin)</span>
                   </p>
-                  <p className="text-xs text-[#9BB4DC] tabular-nums">≈ ${user.bnbUsd.toFixed(2)}</p>
+                  <p className="text-xs text-[#9BB4DC] tabular-nums">Native BNB for testnet gas</p>
                 </div>
               </div>
               <div className="flex items-center gap-3 shrink-0">
                 <span className="font-mono-num font-bold text-white text-base">
-                  {user.bnbBalance}
+                  {Number(user.bnbBalance).toFixed(4)}
                 </span>
                 <button
                   type="button"
@@ -322,6 +293,9 @@ export default function Wallet() {
                 </div>
               </div>
             ))}
+            {walletActivity.length === 0 && (
+              <p className="text-xs text-[#9BB4DC] py-3">No confirmed wallet actions in this session.</p>
+            )}
           </div>
         </SectionCard>
       </div>
@@ -330,40 +304,21 @@ export default function Wallet() {
       <div className="club-card px-4 py-3 flex items-center gap-3 text-xs sm:text-sm text-[#D6E4FF]">
         <ShieldCheck className="w-5 h-5 text-[#00D9F5] shrink-0" />
         <span>
-          Your wallet is connected in demo mode. All deposit, withdrawal, and swap actions update local UI state only.
+          Wallet balance and CLUB36 claimable funds are read from BNB Smart Chain Testnet. In-app deposits and token swaps are not supported by these contracts.
         </span>
       </div>
 
       {/* Interactive Wallet Action Modal */}
       <Modal
-        open={Boolean(modalType)}
+        open={modalType === 'withdraw'}
         onClose={() => setModalType(null)}
-        title={
-          modalType === 'deposit'
-            ? 'Deposit USDT (Demo)'
-            : modalType === 'withdraw'
-            ? 'Withdraw USDT (Demo)'
-            : 'Swap USDT to BNB (Demo)'
-        }
-        subtitle={`Network: ${user.network} • No real on-chain transfer occurs in this frontend demo.`}
+        title="Withdraw CLUB36 earnings"
+        subtitle={`Network: ${user.network} • This sends your full available CLUB36 balance to your connected wallet.`}
       >
-        <form onSubmit={handleActionSubmit} className="space-y-4">
-          <div>
-            <label className="block text-xs font-semibold text-[#D6E4FF] mb-1.5">
-              Amount (USDT)
-            </label>
-            <input
-              type="number"
-              min="1"
-              step="0.01"
-              value={amountInput}
-              onChange={(e) => setAmountInput(e.target.value)}
-              className="club-input w-full px-3.5 py-2.5 text-base font-mono-num"
-              required
-            />
-            <p className="text-xs text-[#9BB4DC] mt-1.5 tabular-nums">
-              Available demo balance: ${user.walletBalance.toFixed(2)} USDT
-            </p>
+        <div className="space-y-4">
+          <div className="rounded-xl bg-[#04113A] border border-[#00A0FF]/35 p-3.5 text-sm flex justify-between">
+            <span className="text-[#B8C9E8]">Full available withdrawal</span>
+            <strong className="font-mono-num text-[#00E5FF]">{availableToWithdraw.toFixed(2)} USDT</strong>
           </div>
           <div className="flex items-center gap-3">
             <button
@@ -374,13 +329,15 @@ export default function Wallet() {
               Cancel
             </button>
             <button
-              type="submit"
+              type="button"
+              onClick={handleWithdrawConfirm}
+              disabled={chainDataLoading || Boolean(pendingAction)}
               className="club-btn-primary flex-1 py-2.5 rounded-xl text-white text-sm font-semibold cursor-pointer"
             >
-              Confirm {modalType}
+              {pendingAction || 'Confirm withdrawal'}
             </button>
           </div>
-        </form>
+        </div>
       </Modal>
     </div>
   );

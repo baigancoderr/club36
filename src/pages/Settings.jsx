@@ -49,7 +49,7 @@ function Toggle({ checked, onChange, label }) {
 }
 
 export default function Settings() {
-  const { user, updateProfile, copyText, showToast, setWalletConnected } = useApp();
+  const { user, updateProfile, copyText, showToast, disconnectWallet } = useApp();
 
   const [username, setUsername] = useState(user.username);
   const [email, setEmail] = useState(user.email);
@@ -424,7 +424,7 @@ export default function Settings() {
             <button
               type="button"
               onClick={() => {
-                setWalletConnected(false);
+                disconnectWallet();
                 showToast('Signed out of demo wallet session.', 'info');
               }}
               className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/50 hover:bg-rose-500/20 text-left transition-colors cursor-pointer"

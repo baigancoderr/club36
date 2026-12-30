@@ -43,11 +43,16 @@ export default function Topbar({ onOpenMenu, sidebarCollapsed = false }) {
   const {
     user,
     walletConnected,
-    setWalletConnected,
+    walletName,
+    isCorrectNetwork,
+    chainDataLoading,
+    connectWallet,
+    disconnectWallet,
+    switchToBscTestnet,
+    contractData,
     notifications,
     markAllRead,
     copyText,
-    showToast,
   } = useApp();
 
   const [query, setQuery] = useState('');
@@ -344,13 +349,18 @@ export default function Topbar({ onOpenMenu, sidebarCollapsed = false }) {
                   <div className="flex items-start justify-between gap-2 pb-3 mb-3 border-b border-white/15">
                     <div className="min-w-0">
                       <p className="text-[11px] text-[#B8C9E8]">
-                        Connected Wallet ({user.network})
+                        {walletConnected
+                          ? `Connected Wallet (${walletName ? `${walletName} · ` : ''}${user.network})`
+                          : 'Wallet not connected'}
                       </p>
                       <p className="font-mono-num text-sm font-semibold text-white mt-0.5 break-all">
                         {walletConnected ? user.walletShort : 'Disconnected'}
                       </p>
                       <p className="text-xs text-[#00E5FF] font-semibold mt-1 tabular-nums">
-                        Balance: {user.walletBalance.toFixed(2)} USDT
+                        Wallet USDT: {contractData?.walletUsdtBalance.toFixed(2) ?? '0.00'}
+                      </p>
+                      <p className="text-xs text-[#B8C9E8] font-semibold mt-1 tabular-nums">
+                        Claimable: {contractData?.overview.totalAvailableToWithdraw.toFixed(2) ?? '0.00'} USDT
                       </p>
                     </div>
                     <button
@@ -363,6 +373,19 @@ export default function Topbar({ onOpenMenu, sidebarCollapsed = false }) {
                     </button>
                   </div>
                   <div className="space-y-1">
+                    {walletConnected && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          connectWallet();
+                          closePanels();
+                        }}
+                        className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-medium text-[#E2EEFF] hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                      >
+                        <Wallet className="w-4 h-4 text-[#00D9F5]" />
+                        Change Wallet
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => {
@@ -399,19 +422,20 @@ export default function Topbar({ onOpenMenu, sidebarCollapsed = false }) {
                     <button
                       type="button"
                       onClick={() => {
-                        setWalletConnected((prev) => !prev);
-                        showToast(
-                          walletConnected
-                            ? 'Wallet disconnected (demo).'
-                            : 'Wallet connected (demo).',
-                          'info'
-                        );
+                        if (!walletConnected) connectWallet();
+                        else if (!isCorrectNetwork) switchToBscTestnet();
+                        else disconnectWallet();
                         closePanels();
                       }}
-                      className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-medium text-rose-300 hover:text-rose-200 hover:bg-rose-500/15 transition-colors cursor-pointer"
+                      disabled={chainDataLoading}
+                      className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-medium text-rose-300 hover:text-rose-200 hover:bg-rose-500/15 transition-colors cursor-pointer disabled:opacity-60"
                     >
                       <LogOut className="w-4 h-4" />
-                      {walletConnected ? 'Disconnect Wallet' : 'Connect Wallet'}
+                      {!walletConnected
+                        ? 'Connect Wallet'
+                        : isCorrectNetwork
+                        ? 'Disconnect Wallet'
+                        : 'Switch to BSC Testnet'}
                     </button>
                   </div>
                 </div>

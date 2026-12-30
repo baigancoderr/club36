@@ -1,14 +1,19 @@
 import { useApp } from '../../context/AppContext';
 
 export default function PageHeader({ titleWhite, titleAccent, subtitle }) {
-  const { walletConnected, setWalletConnected, showToast } = useApp();
+  const {
+    walletConnected,
+    isCorrectNetwork,
+    chainDataLoading,
+    connectWallet,
+    disconnectWallet,
+    switchToBscTestnet,
+  } = useApp();
 
   const toggleConnection = () => {
-    setWalletConnected((prev) => {
-      const next = !prev;
-      showToast(next ? 'Wallet connected (demo mode).' : 'Wallet disconnected.', next ? 'success' : 'info');
-      return next;
-    });
+    if (!walletConnected) return connectWallet();
+    if (!isCorrectNetwork) return switchToBscTestnet();
+    return disconnectWallet();
   };
 
   return (
@@ -30,18 +35,23 @@ export default function PageHeader({ titleWhite, titleAccent, subtitle }) {
       <button
         type="button"
         onClick={toggleConnection}
-        className="self-start sm:self-center inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-emerald-400/55 bg-[#041541]/80 hover:bg-[#07205E]/90 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-        title="Click to toggle demo wallet connection"
+        disabled={chainDataLoading}
+        className="self-start sm:self-center inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-emerald-400/55 bg-[#041541]/80 hover:bg-[#07205E]/90 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
+        title={walletConnected ? 'Disconnect wallet' : 'Connect a BSC-compatible wallet'}
       >
         <span
           className={`w-2.5 h-2.5 rounded-full ${
-            walletConnected
+            walletConnected && isCorrectNetwork
               ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]'
               : 'bg-rose-400 shadow-[0_0_8px_#fb7185]'
           }`}
         />
         <span className="text-xs font-semibold text-white">
-          {walletConnected ? 'Wallet Connected' : 'Wallet Disconnected'}
+          {!walletConnected
+            ? 'Connect Wallet'
+            : isCorrectNetwork
+            ? 'Wallet Connected'
+            : 'Switch to BSC Testnet'}
         </span>
       </button>
     </div>

@@ -1,243 +1,206 @@
-import { useState, useMemo } from 'react';
-import {
-  RefreshCw,
-  Coins,
-  TrendingUp,
-  Trophy,
-  Calendar,
-  ExternalLink,
-  ArrowDownLeft,
-  ArrowUpRight,
-  Info,
-  ShieldCheck,
-  Gift,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-} from 'lucide-react';
+import { Fragment, useState } from 'react';
+import { formatUnits } from 'ethers';
+import { ExternalLink, Info, ShieldCheck } from 'lucide-react';
 import PageHeader from '../components/common/PageHeader';
 import StatCard from '../components/common/StatCard';
 import SectionCard from '../components/common/SectionCard';
 import StatusBadge from '../components/common/StatusBadge';
 import { useApp } from '../context/AppContext';
-import { ASSETS } from '../data/mockData';
 
-const FILTER_TABS = [
-  'All',
-  'Deposit',
-  'Withdrawal',
-  'Commission',
-  'Re-entry',
-  'Referral Bonus',
-  'Other',
-];
-
-const PAGE_SIZE = 7;
-
-function TxTypeIcon({ type }) {
-  if (type === 'Commission') return <Trophy className="w-4 h-4 text-[#C084FC]" />;
-  if (type === 'Withdrawal') return <ArrowUpRight className="w-4 h-4 text-[#00D9F5]" />;
-  if (type === 'Re-entry') return <RefreshCw className="w-4 h-4 text-emerald-400" />;
-  if (type === 'Deposit') return <Coins className="w-4 h-4 text-amber-400" />;
-  if (type === 'Referral Bonus') return <Gift className="w-4 h-4 text-[#E879F9]" />;
-  return <ArrowDownLeft className="w-4 h-4 text-[#38BDF8]" />;
+function formatTransactionUnits(value, unit) {
+  if (typeof value !== 'string' || !/^\d+$/.test(value)) return 'Unavailable';
+  return formatUnits(BigInt(value), unit);
 }
 
 export default function Transactions() {
-  const { transactions, copyText } = useApp();
-  const [filter, setFilter] = useState('All');
-  const [dateRange, setDateRange] = useState('Last 30 Days');
-  const [page, setPage] = useState(1);
+  const {
+    contractData,
+    walletConnected,
+    transactionLookupLoading,
+    recentOnchainTransactions,
+    importTransactionByHash,
+    copyText,
+  } = useApp();
+  const [expandedTransaction, setExpandedTransaction] = useState('');
+  const [transactionHash, setTransactionHash] = useState('');
 
-  const filtered = useMemo(() => {
-    if (filter === 'All') return transactions;
-    return transactions.filter((t) => t.type === filter);
-  }, [transactions, filter]);
-
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const safePage = Math.min(page, totalPages);
-  const pageRows = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  const handleImportTransaction = async (event) => {
+    event.preventDefault();
+    const imported = await importTransactionByHash(transactionHash);
+    if (imported) setTransactionHash('');
+  };
 
   return (
     <div className="space-y-5">
       <PageHeader
         titleWhite="Trans"
         titleAccent="actions"
-        subtitle="View your complete transaction history."
+        subtitle="Confirmed transactions submitted through this app on this browser."
       />
 
-      {/* Row 1: 4 Stat Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <StatCard
-          icon={RefreshCw}
-          label="Total Transactions"
-          value={String(118 + transactions.length)}
-          trend="+12.5%"
-          variant="cyan"
-        />
-        <StatCard
-          icon={Coins}
-          label="Total Deposits"
-          value="$1,250.00"
-          trend="+15.7%"
-          variant="purple"
-          iconColor="#FACC15"
-        />
-        <StatCard
-          icon={TrendingUp}
-          label="Total Withdrawals"
-          value="$845.00"
-          trend="+8.3%"
-          variant="cyan"
-        />
-        <StatCard
-          imgSrc={ASSETS.trophy}
-          imgAlt="Net Balance Change"
-          label="Net Balance Change"
-          value="+$405.00"
-          variant="purple"
-        />
+        <StatCard icon={ExternalLink} label="Session Transactions" value={String(recentOnchainTransactions.length)} variant="cyan" />
+        <StatCard icon={ExternalLink} label="Wallet USDT" value={`$${(contractData?.walletUsdtBalance ?? 0).toFixed(2)}`} variant="purple" />
+        <StatCard icon={ExternalLink} label="Claimable Earnings" value={`$${(contractData?.overview.totalAvailableToWithdraw ?? 0).toFixed(2)}`} variant="cyan" />
+        <StatCard icon={ExternalLink} label="Completed Re-entries" value={String(contractData?.overview.reentryCount ?? 0)} variant="purple" />
       </div>
 
-      {/* Filter Bar */}
-      <div className="club-card p-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0">
-          {FILTER_TABS.map((tab) => {
-            const active = filter === tab;
-            return (
-              <button
-                key={tab}
-                type="button"
-                onClick={() => {
-                  setFilter(tab);
-                  setPage(1);
-                }}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
-                  active
-                    ? 'bg-gradient-to-r from-[#00D9F5] to-[#087BFF] text-[#020B2E] shadow-[0_0_14px_rgba(0,217,245,0.45)]'
-                    : 'bg-[#04123D] border border-[#00A0FF]/35 text-[#C8D8F5] hover:text-white'
-                }`}
-              >
-                {tab}
-              </button>
-            );
-          })}
-        </div>
+      <form
+        onSubmit={handleImportTransaction}
+        className="club-card flex flex-col gap-3 p-4 sm:flex-row"
+      >
+        <label htmlFor="transaction-hash" className="sr-only">
+          Existing BSC Testnet transaction hash
+        </label>
+        <input
+          id="transaction-hash"
+          type="text"
+          value={transactionHash}
+          onChange={(event) => setTransactionHash(event.target.value)}
+          placeholder="Import an existing BSC Testnet transaction by hash"
+          autoComplete="off"
+          className="min-w-0 flex-1 rounded-xl border border-[#00A0FF]/35 bg-[#061A52]/80 px-3 py-2 text-xs text-white placeholder-[#9BB4DC] focus:border-[#00E5FF] focus:outline-none"
+        />
+        <button
+          type="submit"
+          disabled={!walletConnected || transactionLookupLoading || !transactionHash.trim()}
+          className="rounded-xl border border-[#00A0FF]/45 px-4 py-2 text-xs font-semibold text-[#00D9F5] hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {transactionLookupLoading ? 'Checking…' : 'Import details'}
+        </button>
+      </form>
 
-        <div className="relative self-start lg:self-auto shrink-0">
-          <Calendar className="w-4 h-4 text-[#00D9F5] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <select
-            value={dateRange}
-            onChange={(e) => setDateRange(e.target.value)}
-            className="appearance-none club-input pl-9 pr-8 py-1.5 text-xs font-semibold cursor-pointer"
-          >
-            <option value="Last 7 Days">Last 7 Days</option>
-            <option value="Last 30 Days">Last 30 Days</option>
-            <option value="Last 90 Days">Last 90 Days</option>
-            <option value="All Time">All Time</option>
-          </select>
-          <ChevronDown className="w-3.5 h-3.5 text-[#B8C9E8] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-        </div>
-      </div>
-
-      {/* Full-width Transaction History Table */}
-      <SectionCard>
+      <SectionCard title="Confirmed On-chain Actions">
         <div className="overflow-x-auto -mx-2 px-2">
-          <table className="w-full min-w-[680px] text-left border-collapse">
+          <table className="w-full min-w-[640px] text-left border-collapse">
             <thead>
               <tr className="border-b border-[#00A0FF]/25 text-xs font-semibold text-[#B8C9E8]">
-                <th className="py-2.5 pr-3">Date &amp; Time</th>
-                <th className="py-2.5 px-3">Type</th>
-                <th className="py-2.5 px-3">Amount</th>
+                <th className="py-2.5 pr-3">Time</th>
+                <th className="py-2.5 px-3">Action</th>
                 <th className="py-2.5 px-3">Status</th>
-                <th className="py-2.5 px-3">Transaction Hash</th>
-                <th className="py-2.5 pl-3 text-right">Action</th>
+                <th className="py-2.5 px-3">Transaction hash</th>
+                <th className="py-2.5 px-3">Details</th>
+                <th className="py-2.5 pl-3 text-right">Explorer</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#00A0FF]/15 text-xs sm:text-sm">
-              {pageRows.length > 0 ? (
-                pageRows.map((row) => (
-                  <tr key={row.id} className="hover:bg-white/[0.04]">
-                    <td className="py-3.5 pr-3 text-[#D6E4FF] whitespace-nowrap">{row.date}</td>
-                    <td className="py-3.5 px-3 whitespace-nowrap">
-                      <span className="inline-flex items-center gap-2 text-white font-medium">
-                        <TxTypeIcon type={row.type} />
-                        {row.type}
-                      </span>
-                    </td>
-                    <td
-                      className={`py-3.5 px-3 font-mono-num font-semibold whitespace-nowrap ${
-                        row.positive ? 'text-emerald-400' : 'text-rose-400'
-                      }`}
+              {recentOnchainTransactions.map((transaction) => (
+                <Fragment key={transaction.id}>
+                  <tr>
+                  <td className="py-3 pr-3 text-[#D6E4FF] whitespace-nowrap">{transaction.date}</td>
+                  <td className="py-3 px-3 text-white">{transaction.label}</td>
+                  <td className="py-3 px-3"><StatusBadge status={transaction.status} /></td>
+                  <td className="py-3 px-3 font-mono-num text-[#B8C9E8]">
+                    <button
+                      type="button"
+                      onClick={() => copyText(transaction.hash, 'Transaction hash copied')}
+                      className="max-w-40 truncate text-left hover:text-white"
+                      title="Copy transaction hash"
                     >
-                      {row.positive ? '+' : '-'}${row.amount.toFixed(2)}
-                    </td>
-                    <td className="py-3.5 px-3 whitespace-nowrap">
-                      <StatusBadge status={row.status} />
-                    </td>
-                    <td className="py-3.5 px-3 font-mono-num text-[#B8C9E8] whitespace-nowrap">
-                      {row.hash}
-                    </td>
-                    <td className="py-3.5 pl-3 text-right whitespace-nowrap">
-                      <button
-                        type="button"
-                        onClick={() => copyText(row.hash, `Transaction hash ${row.hash} copied.`)}
-                        className="inline-flex items-center justify-center p-1.5 rounded-lg text-[#00D9F5] hover:bg-white/10 transition-colors cursor-pointer"
-                        title="Copy transaction hash"
-                      >
-                        <ExternalLink className="w-4 h-4" />
-                      </button>
+                      {transaction.hash}
+                    </button>
+                  </td>
+                  <td className="py-3 px-3">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExpandedTransaction((current) =>
+                          current === transaction.hash ? '' : transaction.hash
+                        )
+                      }
+                      aria-expanded={expandedTransaction === transaction.hash}
+                      className="text-[#00D9F5] hover:underline"
+                    >
+                      {expandedTransaction === transaction.hash ? 'Hide' : 'View'}
+                    </button>
+                  </td>
+                  <td className="py-3 pl-3 text-right">
+                    <a
+                      href={`https://testnet.bscscan.com/tx/${transaction.hash}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 text-[#00D9F5] hover:underline"
+                    >
+                      View <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  </td>
+                  </tr>
+                  {expandedTransaction === transaction.hash && (
+                  <tr className="bg-white/[0.03]">
+                    <td colSpan={6} className="px-4 py-4">
+                      <dl className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2 xl:grid-cols-3">
+                        <div>
+                          <dt className="text-[#9BB4DC]">Network</dt>
+                          <dd className="mt-1 text-white">
+                            {transaction.chainId === 97 ? 'BNB Smart Chain Testnet' : `Chain ID ${transaction.chainId}`}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-[#9BB4DC]">Block</dt>
+                          <dd className="mt-1 text-white">{transaction.blockNumber ?? 'Unavailable'}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-[#9BB4DC]">Nonce</dt>
+                          <dd className="mt-1 text-white">{transaction.nonce ?? 'Unavailable'}</dd>
+                        </div>
+                        <div className="min-w-0">
+                          <dt className="text-[#9BB4DC]">From</dt>
+                          <dd className="mt-1 break-all font-mono-num text-white">{transaction.from || 'Unavailable'}</dd>
+                        </div>
+                        <div className="min-w-0">
+                          <dt className="text-[#9BB4DC]">To</dt>
+                          <dd className="mt-1 break-all font-mono-num text-white">{transaction.to || 'Unavailable'}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-[#9BB4DC]">Native value</dt>
+                          <dd className="mt-1 text-white">
+                            {formatTransactionUnits(transaction.value, 'ether')} BNB
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-[#9BB4DC]">Gas used</dt>
+                          <dd className="mt-1 text-white">{transaction.gasUsed ?? 'Unavailable'}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-[#9BB4DC]">Effective gas price</dt>
+                          <dd className="mt-1 text-white">
+                            {formatTransactionUnits(transaction.effectiveGasPrice, 'gwei')} Gwei
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-[#9BB4DC]">Contract method selector</dt>
+                          <dd className="mt-1 font-mono-num text-white">
+                            {transaction.functionSelector || 'Unavailable'}
+                          </dd>
+                        </div>
+                        <div className="sm:col-span-2 xl:col-span-3">
+                          <dt className="text-[#9BB4DC]">Transaction hash</dt>
+                          <dd className="mt-1 break-all font-mono-num text-white">{transaction.hash}</dd>
+                        </div>
+                      </dl>
                     </td>
                   </tr>
-                ))
-              ) : (
+                  )}
+                </Fragment>
+              ))}
+              {recentOnchainTransactions.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="py-10 text-center text-sm text-[#9BB4DC]">
-                    No transactions match the selected filter.
+                  <td colSpan={6} className="py-10 text-center text-[#9BB4DC]">
+                    No confirmed transactions submitted through this app are saved for this wallet in this browser.
                   </td>
                 </tr>
               )}
             </tbody>
           </table>
         </div>
-
-        {/* Pagination */}
-        {totalPages > 1 && (
-          <div className="flex items-center justify-between pt-4 mt-2 border-t border-[#00A0FF]/20 text-xs text-[#B8C9E8]">
-            <span className="tabular-nums">
-              Page {safePage} of {totalPages} ({filtered.length} records)
-            </span>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                disabled={safePage === 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="p-1.5 rounded-lg border border-[#00A0FF]/35 text-white hover:bg-white/10 disabled:opacity-40 cursor-pointer"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                disabled={safePage === totalPages}
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                className="p-1.5 rounded-lg border border-[#00A0FF]/35 text-white hover:bg-white/10 disabled:opacity-40 cursor-pointer"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        )}
       </SectionCard>
 
-      {/* Bottom Info Banner */}
-      <div className="club-card px-4 py-3 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3 text-xs sm:text-sm text-[#D6E4FF]">
-          <Info className="w-5 h-5 text-[#00D9F5] shrink-0" />
-          <span>
-            All transactions shown here are frontend demonstration records for CLUB36 transparency preview.
-          </span>
-        </div>
-        <ShieldCheck className="w-6 h-6 text-[#00D9F5] shrink-0" />
+      <div className="club-card px-4 py-3 flex items-start gap-3 text-xs sm:text-sm text-[#D6E4FF]">
+        <Info className="w-5 h-5 text-[#00D9F5] shrink-0" />
+        <span>
+          These details are saved locally for this browser and wallet. Transactions made directly in a wallet or before this history feature was added are not automatically imported; use the block explorer for those transactions.
+        </span>
+        <ShieldCheck className="w-5 h-5 text-[#00D9F5] shrink-0" />
       </div>
     </div>
   );

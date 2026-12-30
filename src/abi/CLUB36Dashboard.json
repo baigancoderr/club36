@@ -1,0 +1,657 @@
+[
+  {
+    "inputs": [
+      { "internalType": "address", "name": "_core", "type": "address" },
+      { "internalType": "address", "name": "_club", "type": "address" }
+    ],
+    "stateMutability": "nonpayable",
+    "type": "constructor"
+  },
+  { "inputs": [], "name": "InvalidClub", "type": "error" },
+  { "inputs": [], "name": "InvalidPosId", "type": "error" },
+  { "inputs": [], "name": "ZeroAddress", "type": "error" },
+  {
+    "inputs": [],
+    "name": "club",
+    "outputs": [
+      {
+        "internalType": "contract ICLUB36ClubView",
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "core",
+    "outputs": [
+      {
+        "internalType": "contract ICLUB36CoreView",
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "address", "name": "_member", "type": "address" }
+    ],
+    "name": "get15LevelUplines",
+    "outputs": [
+      {
+        "internalType": "address[15]",
+        "name": "uplines",
+        "type": "address[15]"
+      },
+      {
+        "internalType": "uint256[15]",
+        "name": "memberIds",
+        "type": "uint256[15]"
+      },
+      { "internalType": "uint8[15]", "name": "ranks", "type": "uint8[15]" }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "address", "name": "_member", "type": "address" }
+    ],
+    "name": "get20LevelSingleLeg",
+    "outputs": [
+      {
+        "internalType": "address[10]",
+        "name": "uplines",
+        "type": "address[10]"
+      },
+      {
+        "internalType": "uint256[10]",
+        "name": "uplineDirects",
+        "type": "uint256[10]"
+      },
+      {
+        "internalType": "bool[10]",
+        "name": "uplineEligible",
+        "type": "bool[10]"
+      },
+      {
+        "internalType": "address[10]",
+        "name": "downlines",
+        "type": "address[10]"
+      },
+      {
+        "internalType": "uint256[10]",
+        "name": "downlineDirects",
+        "type": "uint256[10]"
+      },
+      {
+        "internalType": "bool[10]",
+        "name": "downlineEligible",
+        "type": "bool[10]"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "getAllClubsStats",
+    "outputs": [
+      {
+        "components": [
+          { "internalType": "uint8", "name": "clubId", "type": "uint8" },
+          { "internalType": "string", "name": "name", "type": "string" },
+          { "internalType": "uint256", "name": "entry", "type": "uint256" },
+          {
+            "internalType": "uint256",
+            "name": "minDirects",
+            "type": "uint256"
+          },
+          { "internalType": "uint256", "name": "minTeam", "type": "uint256" },
+          {
+            "internalType": "uint256",
+            "name": "totalPositions",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "completedPositions",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "waitingPositions",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "vaultBalance",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "totalAutoWithdrawn",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "total10PercentDistributed",
+            "type": "uint256"
+          }
+        ],
+        "internalType": "struct CLUB36Dashboard.ClubStats[8]",
+        "name": "stats",
+        "type": "tuple[8]"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint8", "name": "_clubId", "type": "uint8" },
+      { "internalType": "uint256", "name": "_posId", "type": "uint256" }
+    ],
+    "name": "getClubPosition",
+    "outputs": [
+      {
+        "components": [
+          { "internalType": "uint256", "name": "posId", "type": "uint256" },
+          { "internalType": "address", "name": "owner", "type": "address" },
+          {
+            "internalType": "uint256",
+            "name": "parentPosId",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "grandparentPosId",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256[3]",
+            "name": "tier1PosIds",
+            "type": "uint256[3]"
+          },
+          {
+            "internalType": "address[3]",
+            "name": "tier1Owners",
+            "type": "address[3]"
+          },
+          {
+            "internalType": "uint256[9]",
+            "name": "tier2PosIds",
+            "type": "uint256[9]"
+          },
+          {
+            "internalType": "address[9]",
+            "name": "tier2Owners",
+            "type": "address[9]"
+          },
+          { "internalType": "uint8", "name": "tier1Count", "type": "uint8" },
+          { "internalType": "uint8", "name": "tier2Count", "type": "uint8" },
+          { "internalType": "bool", "name": "matrixFilled", "type": "bool" },
+          { "internalType": "bool", "name": "settled", "type": "bool" },
+          { "internalType": "bool", "name": "isReentry", "type": "bool" },
+          { "internalType": "bool", "name": "isUpgrade", "type": "bool" },
+          { "internalType": "uint256", "name": "createdAt", "type": "uint256" },
+          {
+            "internalType": "uint256",
+            "name": "completedAt",
+            "type": "uint256"
+          }
+        ],
+        "internalType": "struct CLUB36Dashboard.ClubPositionView",
+        "name": "v",
+        "type": "tuple"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint8", "name": "_clubId", "type": "uint8" },
+      { "internalType": "uint256", "name": "_offset", "type": "uint256" },
+      { "internalType": "uint256", "name": "_limit", "type": "uint256" }
+    ],
+    "name": "getClubQueueSlice",
+    "outputs": [
+      {
+        "components": [
+          { "internalType": "uint256", "name": "posId", "type": "uint256" },
+          { "internalType": "address", "name": "owner", "type": "address" },
+          {
+            "internalType": "uint256",
+            "name": "parentPosId",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "grandparentPosId",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256[3]",
+            "name": "tier1PosIds",
+            "type": "uint256[3]"
+          },
+          {
+            "internalType": "address[3]",
+            "name": "tier1Owners",
+            "type": "address[3]"
+          },
+          {
+            "internalType": "uint256[9]",
+            "name": "tier2PosIds",
+            "type": "uint256[9]"
+          },
+          {
+            "internalType": "address[9]",
+            "name": "tier2Owners",
+            "type": "address[9]"
+          },
+          { "internalType": "uint8", "name": "tier1Count", "type": "uint8" },
+          { "internalType": "uint8", "name": "tier2Count", "type": "uint8" },
+          { "internalType": "bool", "name": "matrixFilled", "type": "bool" },
+          { "internalType": "bool", "name": "settled", "type": "bool" },
+          { "internalType": "bool", "name": "isReentry", "type": "bool" },
+          { "internalType": "bool", "name": "isUpgrade", "type": "bool" },
+          { "internalType": "uint256", "name": "createdAt", "type": "uint256" },
+          {
+            "internalType": "uint256",
+            "name": "completedAt",
+            "type": "uint256"
+          }
+        ],
+        "internalType": "struct CLUB36Dashboard.ClubPositionView[]",
+        "name": "slice",
+        "type": "tuple[]"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "getGlobalPlatformTotals",
+    "outputs": [
+      {
+        "components": [
+          {
+            "internalType": "uint256",
+            "name": "totalMembers",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "totalPositions",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "totalBasicReentries",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "totalClaimableBalances",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "globalTotalWithdrawn",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "poolReserve",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "globalClubPool",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "totalCommunityPoolRouted",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "rankPoolPendingLiability",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "club1AutoEntryCursor",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "totalClubEntries",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "totalClubCompletions",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "totalClubAutoWithdrawalsPaid",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "totalClub10PercentDistributed",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "totalClubMissedToPool",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "totalPendingClubWithdrawals",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "totalPendingUpgradeReserves",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "totalBasicReentryReserves",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "totalClubVaultReserves",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "pendingActionReserve",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "pendingActionQueueLength",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "coreUsdtBalance",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "moduleUsdtBalance",
+            "type": "uint256"
+          },
+          { "internalType": "bool", "name": "coreSolvencyOk", "type": "bool" },
+          { "internalType": "bool", "name": "moduleSolvencyOk", "type": "bool" }
+        ],
+        "internalType": "struct CLUB36Dashboard.PlatformTotals",
+        "name": "t",
+        "type": "tuple"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "_offset", "type": "uint256" },
+      { "internalType": "uint256", "name": "_limit", "type": "uint256" }
+    ],
+    "name": "getGlobalReentryHistorySlice",
+    "outputs": [
+      {
+        "components": [
+          { "internalType": "uint256", "name": "reentryId", "type": "uint256" },
+          {
+            "internalType": "uint256",
+            "name": "positionId",
+            "type": "uint256"
+          },
+          { "internalType": "address", "name": "member", "type": "address" },
+          {
+            "internalType": "address",
+            "name": "selfSponsor",
+            "type": "address"
+          },
+          {
+            "internalType": "uint256",
+            "name": "seniorityNumber",
+            "type": "uint256"
+          },
+          { "internalType": "uint256", "name": "timestamp", "type": "uint256" },
+          { "internalType": "uint256", "name": "amount", "type": "uint256" }
+        ],
+        "internalType": "struct ICLUB36ClubView.ReentryRecord[]",
+        "name": "",
+        "type": "tuple[]"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "address", "name": "_member", "type": "address" }
+    ],
+    "name": "getMemberClubSummary",
+    "outputs": [
+      {
+        "internalType": "uint256[8]",
+        "name": "posCounts",
+        "type": "uint256[8]"
+      },
+      {
+        "internalType": "uint256[8]",
+        "name": "completedCounts",
+        "type": "uint256[8]"
+      },
+      {
+        "internalType": "uint256[8]",
+        "name": "earnedPerClub",
+        "type": "uint256[8]"
+      },
+      {
+        "internalType": "uint256[8]",
+        "name": "pendingUpgrades",
+        "type": "uint256[8]"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "address", "name": "_member", "type": "address" }
+    ],
+    "name": "getMemberPositions",
+    "outputs": [
+      { "internalType": "uint256[]", "name": "", "type": "uint256[]" }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "address", "name": "_member", "type": "address" }
+    ],
+    "name": "getMemberReentryHistory",
+    "outputs": [
+      {
+        "components": [
+          { "internalType": "uint256", "name": "reentryId", "type": "uint256" },
+          {
+            "internalType": "uint256",
+            "name": "positionId",
+            "type": "uint256"
+          },
+          { "internalType": "address", "name": "member", "type": "address" },
+          {
+            "internalType": "address",
+            "name": "selfSponsor",
+            "type": "address"
+          },
+          {
+            "internalType": "uint256",
+            "name": "seniorityNumber",
+            "type": "uint256"
+          },
+          { "internalType": "uint256", "name": "timestamp", "type": "uint256" },
+          { "internalType": "uint256", "name": "amount", "type": "uint256" }
+        ],
+        "internalType": "struct ICLUB36ClubView.ReentryRecord[]",
+        "name": "",
+        "type": "tuple[]"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "address", "name": "_member", "type": "address" }
+    ],
+    "name": "getUserOverview",
+    "outputs": [
+      {
+        "components": [
+          { "internalType": "uint256", "name": "memberId", "type": "uint256" },
+          {
+            "internalType": "uint256",
+            "name": "seniorityNumber",
+            "type": "uint256"
+          },
+          { "internalType": "address", "name": "sponsor", "type": "address" },
+          { "internalType": "address", "name": "wallet", "type": "address" },
+          {
+            "internalType": "uint256",
+            "name": "registrationTime",
+            "type": "uint256"
+          },
+          { "internalType": "bool", "name": "isRegistered", "type": "bool" },
+          {
+            "internalType": "uint256",
+            "name": "directReferralsCount",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "totalTeamCount",
+            "type": "uint256"
+          },
+          { "internalType": "uint8", "name": "rank", "type": "uint8" },
+          { "internalType": "uint8", "name": "currentClub", "type": "uint8" },
+          {
+            "internalType": "uint256",
+            "name": "directIncome",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "levelIncome",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "singleLegIncome",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "incomeSharingIncome",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "rankIncome",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "globalClubAutoWithdrawIncome",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "globalClub10PercentIncome",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "totalEarnedCombined",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "claimableBalance",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "pendingRankRewards",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "totalAvailableToWithdraw",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "totalWithdrawn",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "reentryReserve",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "reentryCount",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "pendingClubWithdrawal",
+            "type": "uint256"
+          },
+          { "internalType": "bool", "name": "qualifiedForClub", "type": "bool" }
+        ],
+        "internalType": "struct CLUB36Dashboard.UserOverview",
+        "name": "ov",
+        "type": "tuple"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "usdt",
+    "outputs": [
+      {
+        "internalType": "contract IERC20Balance",
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  }
+]

@@ -3,7 +3,14 @@ import { CheckCircle2, Clock, XCircle, AlertCircle } from 'lucide-react';
 export default function StatusBadge({ status }) {
   const s = (status || '').toLowerCase();
 
-  if (s === 'completed' || s === 'active' || s === 'success' || s === 'resolved' || s === 'enabled') {
+  if (
+    s === 'completed' ||
+    s === 'confirmed' ||
+    s === 'active' ||
+    s === 'success' ||
+    s === 'resolved' ||
+    s === 'enabled'
+  ) {
     return (
       <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-300 bg-emerald-500/15 border border-emerald-400/35 px-2.5 py-0.5 rounded-full whitespace-nowrap">
         <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />

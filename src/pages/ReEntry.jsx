@@ -1,297 +1,198 @@
-import { useState, useEffect } from 'react';
-import {
-  RefreshCw,
-  Calendar,
-  Clock,
-  Gem,
-  History,
-  Trophy,
-  Info,
-  CheckCircle2,
-  Wallet,
-  Copy,
-  ArrowRight,
-  ChevronDown,
-} from 'lucide-react';
+import { useState } from 'react';
+import { RefreshCw, History, Info, Wallet, CheckCircle2 } from 'lucide-react';
 import PageHeader from '../components/common/PageHeader';
 import StatCard from '../components/common/StatCard';
 import SectionCard from '../components/common/SectionCard';
 import StatusBadge from '../components/common/StatusBadge';
 import Modal from '../components/common/Modal';
-import { UsdtBadge, ReentryCycleGraphic } from '../components/common/Icons';
 import { useApp } from '../context/AppContext';
-import { ASSETS } from '../data/mockData';
 
 export default function ReEntry() {
-  const { user, reentryCount, reentryHistory, executeReentry, copyText } = useApp();
-  const [paymentMethod, setPaymentMethod] = useState('USDT (BEP-20)');
+  const {
+    walletConnected,
+    isCorrectNetwork,
+    contractData,
+    reentryHistory,
+    pendingAction,
+    fundBasicReentry,
+    triggerBasicReentry,
+  } = useApp();
+  const [useBalance, setUseBalance] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const overview = contractData?.overview;
+  const reserve = overview?.reentryReserve ?? 0;
+  const canTrigger = reserve >= 36;
 
-  // Live ticking countdown initialized to 2d 6h 32m
-  const [secondsLeft, setSecondsLeft] = useState(2 * 86400 + 6 * 3600 + 32 * 60 + 18);
-
-  useEffect(() => {
-    const id = setInterval(() => {
-      setSecondsLeft((s) => (s > 0 ? s - 1 : 0));
-    }, 1000);
-    return () => clearInterval(id);
-  }, []);
-
-  const days = Math.floor(secondsLeft / 86400);
-  const hours = Math.floor((secondsLeft % 86400) / 3600);
-  const mins = Math.floor((secondsLeft % 3600) / 60);
-
-  const handleConfirm = () => {
-    executeReentry(paymentMethod);
-    setConfirmOpen(false);
+  const handleConfirm = async () => {
+    const success = await fundBasicReentry('36', useBalance);
+    if (success) setConfirmOpen(false);
   };
 
   return (
     <div className="space-y-5">
       <PageHeader
-        titleWhite="Re-"
-        titleAccent="entry"
-        subtitle="Rejoin and continue your journey with CLUB36."
+        titleWhite="Basic Auto"
+        titleAccent="Re-entry"
+        subtitle="Fund the contract reserve to create a new $36 position under your own ID."
       />
 
-      {/* Row 1: 4 Stat Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <StatCard
           icon={RefreshCw}
-          label="Re-entry Count"
-          value={`${reentryCount} / 3`}
+          label="Completed Re-entries"
+          value={String(overview?.reentryCount ?? 0)}
           variant="cyan"
         />
         <StatCard
-          icon={Calendar}
-          label="Next Re-entry Date"
-          value="Nov 30, 2025"
+          icon={Wallet}
+          label="Re-entry Reserve"
+          value={`$${reserve.toFixed(2)}`}
+          subValue="USDT"
           variant="purple"
         />
         <StatCard
-          icon={Clock}
-          label="Time Remaining"
-          value={`${days}d ${hours}h ${mins}m`}
+          icon={CheckCircle2}
+          label="Fee per Re-entry"
+          value="$36.00"
+          subValue="USDT"
           variant="cyan"
         />
         <StatCard
-          imgSrc={ASSETS.eliteDiamond}
-          imgAlt="Re-entry Fee Diamond"
-          label="Re-entry Fee"
-          value="$25.00"
-          subValue="USDT"
+          icon={History}
+          label="Total Positions"
+          value={String(contractData?.positionIds.length ?? 0)}
           variant="purple"
         />
       </div>
 
-      {/* Row 2: Request Re-entry + Re-entry History */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
         <SectionCard
-          title="Request Re-entry"
-          subtitle="Pay the re-entry fee to continue your participation in CLUB36."
+          title="Fund Basic Auto Re-entry"
+          subtitle="Each completed re-entry uses $36 from your reserve and follows the contract's normal registration distribution."
           icon={RefreshCw}
-          className="xl:col-span-6"
+          className="xl:col-span-5"
         >
-          <div className="rounded-xl p-4 bg-[#041442]/80 border border-[#00A0FF]/35 flex flex-col sm:flex-row items-start sm:items-center gap-4 mb-4">
-            <div className="flex items-center gap-3 pr-4 sm:border-r border-[#00A0FF]/25">
-              <img
-                src={ASSETS.eliteDiamond}
-                alt="Re-entry Fee"
-                className="w-14 h-14 object-contain club-blend-image shrink-0"
-                referrerPolicy="no-referrer"
+          <div className="space-y-4">
+            <label className="flex items-start gap-3 rounded-xl border border-[#00A0FF]/30 bg-[#041442]/80 p-3 text-sm">
+              <input
+                type="radio"
+                name="reentry-source"
+                checked={!useBalance}
+                onChange={() => setUseBalance(false)}
               />
-              <div>
-                <p className="text-xs text-[#B8C9E8]">Re-entry Fee</p>
-                <p className="font-display font-bold text-xl text-white tabular-nums">
-                  $25.00 <span className="text-sm font-semibold text-[#D6E4FF]">USDT</span>
-                </p>
-              </div>
-            </div>
-
-            <ul className="space-y-1.5 text-xs text-[#E2EEFF]">
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                Keep your current position
-              </li>
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                Continue earning rewards
-              </li>
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                Maintain your team
-              </li>
-            </ul>
-          </div>
-
-          <div className="space-y-3 mt-auto">
-            <div>
-              <label className="block text-xs font-semibold text-[#D6E4FF] mb-1.5">
-                Payment Method
-              </label>
-              <div className="relative flex items-center">
-                <div className="absolute left-3 pointer-events-none">
-                  <UsdtBadge size={22} />
-                </div>
-                <select
-                  value={paymentMethod}
-                  onChange={(e) => setPaymentMethod(e.target.value)}
-                  className="appearance-none club-input w-full pl-11 pr-9 py-2.5 text-sm font-medium cursor-pointer"
-                >
-                  <option value="USDT (BEP-20)">USDT (BEP-20)</option>
-                  <option value="CLUB36 Wallet Balance">CLUB36 Wallet Balance</option>
-                  <option value="BNB Smart Chain (Swap)">BNB Smart Chain (Swap)</option>
-                </select>
-                <ChevronDown className="w-4 h-4 text-[#B8C9E8] absolute right-3 pointer-events-none" />
-              </div>
-            </div>
-
+              <span>
+                <strong className="block text-white">USDT in connected wallet</strong>
+                <span className="text-xs text-[#9BB4DC]">
+                  Requires an exact USDT allowance for the Global Club contract.
+                </span>
+              </span>
+            </label>
+            <label className="flex items-start gap-3 rounded-xl border border-[#00A0FF]/30 bg-[#041442]/80 p-3 text-sm">
+              <input
+                type="radio"
+                name="reentry-source"
+                checked={useBalance}
+                onChange={() => setUseBalance(true)}
+              />
+              <span>
+                <strong className="block text-white">CLUB36 claimable balance</strong>
+                <span className="text-xs text-[#9BB4DC]">
+                  Uses withdrawable earnings transferred to the Global Club module.
+                </span>
+              </span>
+            </label>
             <button
               type="button"
               onClick={() => setConfirmOpen(true)}
-              disabled={reentryCount >= 3}
-              className="club-btn-primary w-full py-3 rounded-xl text-sm font-semibold text-white inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              disabled={!walletConnected || !isCorrectNetwork || !overview?.isRegistered || Boolean(pendingAction)}
+              className="club-btn-primary w-full py-3 rounded-xl text-sm font-semibold text-white disabled:opacity-50"
             >
-              <Wallet className="w-4 h-4" />
-              {reentryCount >= 3 ? 'Cycle Limit Reached (3/3)' : 'Proceed to Re-entry →'}
+              {pendingAction || 'Add $36 to Re-entry Reserve'}
             </button>
+            <button
+              type="button"
+              onClick={() => triggerBasicReentry(3)}
+              disabled={!walletConnected || !isCorrectNetwork || !overview?.isRegistered || !canTrigger || Boolean(pendingAction)}
+              className="w-full py-3 rounded-xl text-sm font-semibold border border-[#00A0FF]/45 text-[#D6E4FF] disabled:opacity-50"
+            >
+              Execute from existing reserve
+            </button>
+            <p className="text-xs text-[#9BB4DC]">
+              The contract has no 3-cycle limit or 30-day timer. It can execute up to three funded re-entries per transaction; any remaining reserve can be triggered later.
+            </p>
           </div>
         </SectionCard>
 
         <SectionCard
-          title="Re-entry History"
+          title="On-chain Re-entry History"
           icon={History}
-          className="xl:col-span-6"
-          action={
-            <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#00D9F5]">
-              {reentryHistory.length} Records <ArrowRight className="w-3.5 h-3.5" />
-            </span>
-          }
+          className="xl:col-span-7"
         >
           <div className="overflow-x-auto -mx-2 px-2">
-            <table className="w-full min-w-[460px] text-left border-collapse">
+            <table className="w-full min-w-[520px] text-left border-collapse">
               <thead>
                 <tr className="border-b border-[#00A0FF]/25 text-xs font-semibold text-[#B8C9E8]">
                   <th className="py-2.5 pr-3">Date</th>
                   <th className="py-2.5 px-3">Amount</th>
-                  <th className="py-2.5 px-3">Status</th>
-                  <th className="py-2.5 pl-3 text-right">Transaction</th>
+                  <th className="py-2.5 px-3">Position</th>
+                  <th className="py-2.5 pl-3 text-right">Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#00A0FF]/15 text-xs sm:text-sm">
                 {reentryHistory.map((item) => (
-                  <tr key={item.id} className="hover:bg-white/[0.04]">
+                  <tr key={item.id}>
                     <td className="py-3 pr-3 text-[#D6E4FF] whitespace-nowrap">{item.date}</td>
-                    <td className="py-3 px-3 font-mono-num font-semibold text-white whitespace-nowrap">
-                      {item.amount}
-                    </td>
-                    <td className="py-3 px-3 whitespace-nowrap">
-                      <StatusBadge status={item.status} />
-                    </td>
-                    <td className="py-3 pl-3 text-right whitespace-nowrap">
-                      <button
-                        type="button"
-                        onClick={() => copyText(item.hash, `Transaction hash ${item.hash} copied.`)}
-                        className="inline-flex items-center gap-1 text-[#00D9F5] hover:text-white cursor-pointer"
-                        title="Copy hash"
-                      >
-                        <Copy className="w-4 h-4" />
-                      </button>
-                    </td>
+                    <td className="py-3 px-3 font-mono-num text-white">${item.amount.toFixed(2)} USDT</td>
+                    <td className="py-3 px-3 font-mono-num text-[#D6E4FF]">#{item.positionId}</td>
+                    <td className="py-3 pl-3 text-right"><StatusBadge status="Confirmed" /></td>
                   </tr>
                 ))}
+                {reentryHistory.length === 0 && (
+                  <tr>
+                    <td colSpan={4} className="py-8 text-center text-[#9BB4DC]">
+                      No on-chain re-entry records for this wallet.
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>
         </SectionCard>
       </div>
 
-      {/* Row 3: Re-entry Benefits + Important Information */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
-        <SectionCard
-          title="Re-entry Benefits"
-          icon={Trophy}
-          iconClass="text-amber-400"
-          className="xl:col-span-6"
-        >
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 my-auto">
-            <ul className="space-y-3 text-sm text-[#E2EEFF] flex-1">
-              {[
-                'Keep your active position',
-                'Continue earning commissions',
-                'Maintain your team structure',
-                'Unlock higher rewards',
-              ].map((b) => (
-                <li key={b} className="flex items-center gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                  <span>{b}</span>
-                </li>
-              ))}
-            </ul>
-            <img
-              src={ASSETS.trophy}
-              alt="CLUB36 Trophy"
-              className="w-36 h-36 object-contain rounded-xl club-blend-image shrink-0"
-              referrerPolicy="no-referrer"
-            />
-          </div>
-        </SectionCard>
-
-        <SectionCard
-          title="Important Information"
-          icon={Info}
-          className="xl:col-span-6"
-        >
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 my-auto">
-            <ul className="space-y-3 text-sm text-[#D6E4FF] flex-1 list-disc list-inside marker:text-[#00D9F5]">
-              <li>Re-entry fee: $25.00 USDT per cycle</li>
-              <li>You can re-enter up to 3 times</li>
-              <li>Next re-entry available after 30 days</li>
-              <li>Make sure to use the correct network (BEP-20)</li>
-            </ul>
-            <div className="shrink-0">
-              <ReentryCycleGraphic />
-            </div>
-          </div>
-        </SectionCard>
+      <div className="club-card px-4 py-3 flex items-start gap-3 text-xs sm:text-sm text-[#D6E4FF]">
+        <Info className="w-5 h-5 text-[#00D9F5] shrink-0" />
+        <span>
+          Funding the reserve is a real testnet transaction. A re-entry executes only when the reserve reaches $36; verify the wallet and network before approving.
+        </span>
       </div>
 
-      {/* Confirm Re-entry Modal */}
       <Modal
         open={confirmOpen}
         onClose={() => setConfirmOpen(false)}
-        title="Confirm Demo Re-entry"
-        subtitle="Simulated frontend confirmation — no real blockchain transaction is broadcast."
+        title="Confirm $36 Basic Auto Re-entry"
+        subtitle="This submits a real BNB Smart Chain Testnet transaction."
       >
-        <div className="space-y-3 text-sm">
-          <div className="p-3.5 rounded-xl bg-[#04113A] border border-[#00A0FF]/35 space-y-2">
-            <div className="flex justify-between">
-              <span className="text-[#B8C9E8]">Payment Method</span>
-              <span className="text-white font-semibold">{paymentMethod}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-[#B8C9E8]">Re-entry Fee</span>
-              <span className="font-mono-num text-[#00F0FF] font-bold">$25.00 USDT</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-[#B8C9E8]">Current Balance</span>
-              <span className="font-mono-num text-white">${user.walletBalance.toFixed(2)} USDT</span>
-            </div>
+        <div className="space-y-4">
+          <div className="p-3.5 rounded-xl bg-[#04113A] border border-[#00A0FF]/35 text-sm flex justify-between">
+            <span className="text-[#B8C9E8]">Reserve contribution</span>
+            <strong className="font-mono-num text-[#00F0FF]">$36.00 USDT</strong>
           </div>
-          <div className="flex items-center gap-3 pt-2">
+          <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setConfirmOpen(false)}
-              className="flex-1 py-2.5 rounded-xl border border-[#00A0FF]/40 text-[#D6E4FF] hover:text-white hover:bg-white/5 text-sm font-semibold cursor-pointer"
+              className="flex-1 py-2.5 rounded-xl border border-[#00A0FF]/40 text-[#D6E4FF] text-sm font-semibold"
             >
               Cancel
             </button>
             <button
               type="button"
               onClick={handleConfirm}
-              className="club-btn-primary flex-1 py-2.5 rounded-xl text-white text-sm font-semibold cursor-pointer"
+              disabled={Boolean(pendingAction)}
+              className="club-btn-primary flex-1 py-2.5 rounded-xl text-white text-sm font-semibold disabled:opacity-50"
             >
-              Confirm Re-entry
+              {pendingAction || 'Confirm in wallet'}
             </button>
           </div>
         </div>

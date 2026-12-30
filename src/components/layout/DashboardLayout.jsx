@@ -11,7 +11,7 @@ export default function DashboardLayout() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const location = useLocation();
-  const { toast, dismissToast } = useApp();
+  const { toast, dismissToast, chainDataError } = useApp();
 
   // Always scroll to the top when navigating to a new page
   useEffect(() => {
@@ -84,6 +84,11 @@ export default function DashboardLayout() {
         />
 
         <main className="flex-1 px-4 sm:px-6 lg:px-7 py-5 sm:py-6 max-w-[1600px] w-full mx-auto">
+          {chainDataError && (
+            <div className="mb-4 rounded-xl border border-amber-400/50 bg-amber-500/10 px-4 py-3 text-xs sm:text-sm text-amber-100">
+              {chainDataError}
+            </div>
+          )}
           <AnimatePresence mode="wait">
             <motion.div
               key={location.pathname}
